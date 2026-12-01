@@ -30,6 +30,7 @@
 !/docs/images/
 /docs/images/*
 !/docs/images/desktop-v1.0.6.png
+!/docs/images/desktop-v1.1.0.png
 /tests/fixtures/*
 !/tests/fixtures/live-session-redacted.json
 

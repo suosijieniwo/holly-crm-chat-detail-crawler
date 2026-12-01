@@ -16,13 +16,13 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body, h1, h2, h3, p, dl, dd { margin: 0; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
 ::selection { background: #c7e8df; color: var(--ink); }
 :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 
 .titlebar {
   --native-caption-width: calc(100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100%));
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 1;
   background: #f8fbfa;
   border-bottom: 1px solid var(--border);
@@ -67,9 +67,9 @@ body, h1, h2, h3, p, dl, dd { margin: 0; }
   padding: 3px 9px;
   color: var(--ink);
 }
-.app { max-width: 880px; margin: auto; padding: 24px var(--gutter) 28px; }
+.app { min-width: 0; padding: 24px var(--gutter) 28px; overflow: auto; scrollbar-gutter: stable; }
+.app:focus-visible { outline-offset: -3px; }
 h2, h3 { font-size: 14px; font-weight: 650; }
-#query-title { font-size: 17px; }
 
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
@@ -95,16 +95,53 @@ button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke
 .primary:hover:not(:disabled) { background: #0e574f; }
 .button:disabled { color: #596e67; background: #e9efec; border-color: #e0e8e4; }
 
-.workspace { background: #fff; border: 1px solid var(--border); border-radius: 14px; }
+.workspace { max-width: 832px; margin-inline: auto; background: #fff; border: 1px solid var(--border); border-radius: 14px; }
 .workspace > section { padding: 20px 24px; }
 .workspace > section + section { border-top: 1px solid var(--border); }
 .query, .file-description { min-width: 0; }
+.scope-selection {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+.scope-selection label { position: relative; }
+.scope-selection input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.scope-selection span {
+  display: block;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.scope-selection input:checked + span { border-color: var(--border); color: var(--teal); background: #fff; font-weight: 650; }
+.scope-selection input:focus-visible + span { outline: 2px solid var(--teal); }
+.scope-selection input:disabled { cursor: not-allowed; }
 #query-summary, .file-description p {
   color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
   margin-top: 4px;
 }
+#conversation-ids {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid #c6d8d2;
+  border-radius: 7px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+  scrollbar-gutter: stable;
+}
+#conversation-ids::placeholder { color: var(--muted); }
+#conversation-ids:disabled { background: var(--canvas); }
 .sender-selection, .export-actions, .file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .export-actions { justify-content: flex-end; }
 .sender-selection { margin-top: 17px; gap: 8px 18px; }
@@ -155,6 +192,22 @@ dialog::backdrop { background: #153b354d; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid var(--border); }
 .settings-row p, #settings-feedback { color: var(--muted); font-size: 13px; margin-top: 3px; }
 #settings-feedback:not(:empty) { margin-top: 8px; white-space: pre-wrap; }
+
+@media (forced-colors: none) {
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar { width: 12px; height: 12px; }
+  #conversation-ids::-webkit-scrollbar { width: 10px; }
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-track,
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-track { background-color: #eaf1ee; }
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-thumb { min-height: 28px; min-width: 28px; background-color: #708b82; }
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-thumb:hover { background-color: #536f68; }
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-thumb:active { background-color: var(--teal); }
+  :is(.app, #conversation-ids, dialog)::-webkit-scrollbar-corner { background: transparent; }
+}
 
 @media (max-width: 600px) {
   :root { --gutter: 16px; }

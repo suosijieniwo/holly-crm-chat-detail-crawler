@@ -1,6 +1,8 @@
 "use strict";
 const byId = id => document.getElementById(id);
 const api = window.exporter;
+const idScope = byId("scope-ids");
+const idsInput = byId("conversation-ids");
 let lastState;
 
 function render(state) {
@@ -8,48 +10,55 @@ function render(state) {
   const running = state.task === "running" || state.task === "stopping";
   const opening = state.browser === "opening" || state.browser === "closing";
   const connected = state.browser === "open";
+  const byIds = idScope.checked;
+  const scopeReady = byIds ? state.idExportReady : state.queryReady;
   const browserButton = byId("open-browser");
-  const needsQuery = !state.queryReady && !running;
+  const needsBrowser = (!connected || !scopeReady) && !running;
   browserButton.disabled = opening;
-  browserButton.classList.toggle("primary", needsQuery);
-  browserButton.classList.toggle("secondary", !needsQuery);
+  browserButton.classList.toggle("primary", needsBrowser);
+  browserButton.classList.toggle("secondary", !needsBrowser);
   browserButton.querySelector("span").textContent = {
     closed: "打开后台", opening: "正在打开…", open: "返回后台", closing: "正在关闭…"
   }[state.browser];
-  byId("query-summary").textContent = state.queryReady || running
-    ? state.querySummary
-    : connected ? "设置筛选条件后，在后台点击「查询」。" : "在专用 Edge 中登录并查询。";
+  const querySummary = byId("query-summary");
+  const queryHint = connected ? "设置筛选条件后，在后台点击「查询」。" : "在专用 Edge 中登录并查询。";
+  if (byIds) querySummary.textContent = scopeReady ? "" : "请在专用 Edge 中登录并点击一次查询。";
+  else querySummary.textContent = state.queryReady || running ? state.querySummary : queryHint;
+  querySummary.hidden = !querySummary.textContent;
+  byId("scope-query").disabled = idScope.disabled = idsInput.disabled = running || opening;
+  idsInput.hidden = !byIds;
   const senderSelection = state.senderSelection || ["visitor", "agent"];
   for (const input of document.querySelectorAll("[data-sender]")) {
     input.checked = senderSelection.includes(input.value);
     input.disabled = running || opening;
   }
-  byId("start-export").disabled = !connected || !state.queryReady || !senderSelection.length || running || opening;
+  byId("start-export").disabled = !connected || !scopeReady || (byIds && !idsInput.value.trim()) || !senderSelection.length || running || opening;
   byId("stop-export").hidden = !running;
   byId("stop-export").disabled = state.task !== "running";
   byId("clear-jobs").disabled = running || opening;
   byId("clear-login").disabled = running || opening || connected;
   byId("progress-heading").hidden = state.task === "idle";
+  const progress = state.progress;
+  const checkingIds = progress?.checkedIds !== undefined;
   const label = {
-    idle: "", running: "正在导出", stopping: "正在保存进度", completed: state.complete ? "导出完成" : "已导出，部分会话未完整",
+    idle: "", running: checkingIds ? "正在核对会话 ID" : "正在导出", stopping: "正在保存进度", completed: state.complete ? "导出完成" : "已导出，部分会话未完整",
     cancelled: "已停止", error: "导出中断"
   }[state.task];
   if (byId("task-label").textContent !== label) byId("task-label").textContent = label;
   byId("task-dot").dataset.tone = state.task === "error" ? "error" : state.task === "completed" && !state.complete ? "warning" : running ? "active" : state.task === "completed" ? "success" : "idle";
-  const progress = state.progress;
   const message = state.task === "completed" && !state.complete
-    ? "用相同筛选重新导出，可重试未完成的会话。"
+    ? "查看会话汇总，使用相同条件可重试。"
     : state.task === "error" || state.task === "cancelled" || (state.task === "running" && !progress) ? state.message : "";
   const taskMessage = byId("task-message");
   taskMessage.dataset.tone = state.task === "error" ? "error" : "";
   if (taskMessage.textContent !== message) taskMessage.textContent = message;
-  byId("progress-details").hidden = !progress;
+  byId("progress-details").hidden = !progress || checkingIds;
   for (const name of ["success", "partial", "failed"]) byId(`count-${name}`).textContent = progress ? progress[name].toLocaleString("zh-CN") : "—";
   const ratio = progress?.total ? Math.max(0, Math.min(100, Math.round(progress.completed / progress.total * 100))) : 0;
   const track = document.querySelector("[role=progressbar]");
   track.setAttribute("aria-valuenow", String(ratio));
   byId("progress-fill").style.width = `${ratio}%`;
-  const fraction = progress ? `${progress.completed.toLocaleString("zh-CN")} / ${progress.total.toLocaleString("zh-CN")} 条会话` : "";
+  const fraction = progress ? `${(progress.checkedIds ?? progress.completed).toLocaleString("zh-CN")} / ${progress.total.toLocaleString("zh-CN")} 条会话` : "";
   track.setAttribute("aria-valuetext", fraction);
   byId("progress-fraction").textContent = fraction;
   const hasDirectory = Boolean(state.outputDir);
@@ -67,17 +76,23 @@ function render(state) {
   byId("action-feedback").textContent = "";
 }
 
-async function act(name, feedback = "action-feedback") {
+async function act(name, feedback = "action-feedback", ...args) {
   byId(feedback).textContent = "";
   try {
-    const result = await api[name]();
+    const result = await api[name](...args);
     if (!result.ok) throw new Error(result.error);
     if (name === "clearJobs" || name === "clearLogin") byId(feedback).textContent = result.value ? "已清除。已导出的 Excel 保持原样。" : "已取消。";
   } catch (error) {
     byId(feedback).textContent = error instanceof Error ? error.message : String(error);
   }
 }
-for (const [id, action] of Object.entries({ "open-browser": "openBrowser", "start-export": "startExport", "stop-export": "stopExport", "select-output": "selectOutputDirectory", "change-output": "selectOutputDirectory", "open-folder": "openOutputFolder", "open-file": "openLatestFile" })) byId(id).addEventListener("click", () => { void act(action); });
+for (const [id, action] of Object.entries({ "open-browser": "openBrowser", "stop-export": "stopExport", "select-output": "selectOutputDirectory", "change-output": "selectOutputDirectory", "open-folder": "openOutputFolder", "open-file": "openLatestFile" })) byId(id).addEventListener("click", () => { void act(action); });
+byId("start-export").addEventListener("click", () => {
+  const args = idScope.checked ? [idsInput.value] : [];
+  void act("startExport", "action-feedback", ...args);
+});
+for (const input of [byId("scope-query"), idScope]) input.addEventListener("change", () => { if (lastState) render(lastState); });
+idsInput.addEventListener("input", () => { if (lastState) render(lastState); });
 for (const [id, action] of Object.entries({ "clear-jobs": "clearJobs", "clear-login": "clearLogin" })) byId(id).addEventListener("click", () => { void act(action, "settings-feedback"); });
 async function saveSenderSelection() {
   const selection = [...document.querySelectorAll("[data-sender]")].filter(input => input.checked).map(input => input.value);

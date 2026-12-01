@@ -1,17 +1,18 @@
 import { mkdir } from "node:fs/promises";
 import type { BrowserContext, Page } from "playwright-core";
-import { PlaywrightActionExecutor, type ActionPage } from "../browser/action-request.js";
+import { PlaywrightActionExecutor, type ActionPage, type ActionRequestTemplate } from "../browser/action-request.js";
 import { launchDedicatedEdge } from "../browser/edge-launcher.js";
 import { assertTargetPage, waitForTargetPage } from "../browser/page-guard.js";
 import { ListQueryObserver, type ResponseEventSource } from "../browser/request-observer.js";
 import { GLOBAL_REQUEST_INTERVAL_MS } from "../config/constants.js";
-import type { AppPaths } from "../domain/types.js";
+import type { AppPaths, ConversationSnapshot } from "../domain/types.js";
 import { WorkbookWriter } from "../export/workbook-writer.js";
 import { FileJobStore } from "../jobs/checkpoint-store.js";
-import { ExportJob } from "../jobs/export-job.js";
+import { ExportJob, type ExportProgress } from "../jobs/export-job.js";
 import { runExportFlow } from "../jobs/export-flow.js";
 import { GlobalStartRateLimiter } from "../jobs/rate-limiter.js";
 import { ApiMessageCollector } from "../messages/api-collector.js";
+import { createFilterSnapshot } from "../query/filter-snapshot.js";
 import { ListCollector } from "../query/list-collector.js";
 import { loadSiteContract } from "../reconnaissance/contract-schema.js";
 import { ReadonlyRequestPolicy } from "../security/request-policy.js";
@@ -86,16 +87,20 @@ export function createDesktopRuntime(contractPath: string, paths: AppPaths): Des
       if (!page || page.isClosed()) throw new Error("专用浏览器已关闭，请重新打开后台。");
       await assertTargetPage(page, contract);
     },
-    async export(template, senderSelection, signal, progress) {
+    async export(template, senderSelection, signal, progress, conversationIds) {
       if (!page || page.isClosed()) throw new Error("专用浏览器已关闭");
       const outputDir = paths.outputDir;
       if (!outputDir) throw new Error("请先选择 Excel 保存位置。");
       await mkdir(outputDir, { recursive: true });
       const executor = new PlaywrightActionExecutor(page as unknown as ActionPage, new ReadonlyRequestPolicy(contract), (actionId, operation) => { if (operation === "conversation-list") toolRequestIds.add(actionId); });
-      const collected = await new ListCollector(contract, executor).collect(template, undefined, signal);
+      const list = new ListCollector(contract, executor);
+      const limiter = new GlobalStartRateLimiter(GLOBAL_REQUEST_INTERVAL_MS);
+      const collected = conversationIds
+        ? await collectRequestedIds(list, template, conversationIds, limiter, signal, progress)
+        : await list.collect(template, undefined, signal);
       if (collected.conversations.length === 0) throw new Error("当前筛选结果没有可导出的会话，请调整条件并重新查询。");
       const store = new FileJobStore(paths.jobsDir);
-      const job = new ExportJob(new ApiMessageCollector(contract, executor, template), store, new GlobalStartRateLimiter(GLOBAL_REQUEST_INTERVAL_MS));
+      const job = new ExportJob(new ApiMessageCollector(contract, executor, template), store, limiter);
       const writer = new WorkbookWriter(outputDir);
       const result = await runExportFlow(collected, store, job, { writeAndFinalize: checkpoint => writer.writeAndFinalize(checkpoint, senderSelection) }, progress, signal);
       const values = Object.values(result.checkpoint.results);
@@ -110,4 +115,16 @@ export function createDesktopRuntime(contractPath: string, paths: AppPaths): Des
       if (closeCurrent) await closeCurrent();
     }
   };
+}
+
+async function collectRequestedIds(list: ListCollector, template: ActionRequestTemplate, ids: readonly string[], limiter: GlobalStartRateLimiter, signal: AbortSignal, progress: (value: ExportProgress) => void) {
+  const conversations: ConversationSnapshot[] = [];
+  for (const conversationId of ids) {
+    await limiter.acquire(signal);
+    const summary = await list.findById(template, conversationId, signal);
+    conversations.push({ conversationId, ordinal: conversations.length + 1, summary: summary ?? {}, unmatched: summary === undefined ? true : undefined });
+    progress({ total: ids.length, completed: 0, success: 0, partial: 0, failed: 0, checkedIds: conversations.length });
+  }
+  const filter = createFilterSnapshot({ conversationIds: [...ids].sort(), limit: 1 });
+  return { filter, conversations };
 }

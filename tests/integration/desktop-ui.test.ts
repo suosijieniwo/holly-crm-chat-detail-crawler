@@ -14,10 +14,11 @@ async function openUI(): Promise<Page> {
     target.exporter = {
       getState: async () => ({ ok: true, value: state }),
       onState: (handler: any) => { target.__update = handler; },
-      ...Object.fromEntries(["openBrowser", "startExport", "stopExport", "selectOutputDirectory", "openOutputFolder", "openLatestFile", "clearJobs", "clearLogin"].map(name => [name, async () => {
+      ...Object.fromEntries(["openBrowser", "stopExport", "selectOutputDirectory", "openOutputFolder", "openLatestFile", "clearJobs", "clearLogin"].map(name => [name, async () => {
         target.__calls.push(name);
         return name === "clearJobs" ? { ok: false, error: "请先停止任务" } : { ok: true, value: true };
       }])),
+      startExport: async (...args: unknown[]) => { target.__calls.push(args); return { ok: true, value: true }; },
       setSenderSelection: async (selection: string[]) => { target.__calls.push({ name: "setSenderSelection", selection }); return { ok: true, value: true }; },
       setSettingsOpen: async (open: boolean) => { target.__calls.push({ name: "setSettingsOpen", open }); return { ok: true }; }
     };
@@ -67,6 +68,38 @@ describe("desktop UI", () => {
     expect(await page.locator("#query-summary").textContent()).toBe("2026-10-19");
     await page.close();
   });
+  it("按会话 ID 和按后台筛选分别校验就绪条件，并发送对应的导出参数", async () => {
+    const page = await openUI();
+    const queryScope = page.locator("#scope-query");
+    const idScope = page.locator("#scope-ids");
+    const ids = page.locator("#conversation-ids");
+    const start = page.locator("#start-export");
+    await page.evaluate(() => (window as any).__update({ ...(window as any).__state, browser: "open", queryReady: true, idExportReady: false }));
+    expect(await queryScope.isChecked()).toBe(true);
+    expect(await ids.isHidden()).toBe(true);
+    expect(await start.isEnabled()).toBe(true);
+
+    await idScope.check();
+    const pasted = " 12345678901234567890\n991,102 ";
+    await ids.fill(pasted);
+    expect(await start.isDisabled()).toBe(true);
+    await page.evaluate(() => (window as any).__update({ ...(window as any).__state, browser: "open", queryReady: false, idExportReady: true }));
+    expect(await start.isEnabled()).toBe(true);
+    await start.click();
+    expect(await page.evaluate(() => (window as any).__calls)).toEqual([[pasted]]);
+
+    await page.evaluate(() => (window as any).__update({ ...(window as any).__state, browser: "open", queryReady: true, idExportReady: true, task: "running" }));
+    expect(await queryScope.isDisabled()).toBe(true);
+    expect(await idScope.isDisabled()).toBe(true);
+    expect(await ids.isDisabled()).toBe(true);
+    expect(await start.isDisabled()).toBe(true);
+    await page.evaluate(() => (window as any).__update({ ...(window as any).__state, browser: "open", queryReady: true, idExportReady: true }));
+    await queryScope.check();
+    expect(await ids.isHidden()).toBe(true);
+    await start.click();
+    expect(await page.evaluate(() => (window as any).__calls)).toEqual([[pasted], []]);
+    await page.close();
+  });
   it("显示用户、客服、机器人选择，默认只勾选用户和客服", async () => {
     const page = await openUI();
     expect(await page.locator("#sender-visitor").isChecked()).toBe(true);
@@ -78,6 +111,41 @@ describe("desktop UI", () => {
     expect(await page.locator("#sender-visitor").isChecked()).toBe(false);
     expect(await page.locator("#sender-agent").isChecked()).toBe(false);
     expect(await page.locator("#sender-bot").isChecked()).toBe(true);
+    await page.close();
+  });
+  it("窄窗口中可分别滚动会话 ID 和工作区，标题栏保持固定", async () => {
+    const page = await openUI();
+    await page.setViewportSize({ width: 680, height: 540 });
+    await page.locator("#scope-ids").check();
+    const ids = page.locator("#conversation-ids");
+    await ids.fill(Array.from({ length: 80 }, (_, index) => `DEMO-${index}`).join("\n"));
+    await page.evaluate(() => (window as any).__update({
+      ...(window as any).__state, browser: "open", idExportReady: true, task: "completed", complete: true,
+      output: "D:\\" + "较长的保存目录".repeat(70) + "\\result.xlsx",
+      progress: { total: 80, completed: 80, success: 80, partial: 0, failed: 0 }
+    }));
+
+    const main = page.getByRole("main");
+    const header = page.locator(".titlebar");
+    const settings = page.locator("#settings-button");
+    const settingsRight = await settings.evaluate(element => element.getBoundingClientRect().right);
+    await ids.evaluate(element => { element.scrollTop = 0; });
+    await ids.hover();
+    await page.mouse.wheel(0, 160);
+    await page.waitForFunction(() => document.querySelector("#conversation-ids")!.scrollTop > 0);
+    expect(await main.evaluate(element => element.scrollTop)).toBe(0);
+
+    await main.focus();
+    await page.keyboard.press("End");
+    await page.waitForFunction(() => document.querySelector("main")!.scrollTop > 0);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+    expect(await header.evaluate(element => element.getBoundingClientRect().top)).toBe(0);
+    expect(await settings.evaluate(element => element.getBoundingClientRect().right)).toBe(settingsRight);
+    expect(await main.evaluate(element => element.scrollWidth)).toBe(await main.evaluate(element => element.clientWidth));
+
+    expect(await ids.evaluate(element => getComputedStyle(element, "::-webkit-scrollbar").width)).toBe("10px");
+    await page.emulateMedia({ forcedColors: "active" });
+    expect(await ids.evaluate(element => getComputedStyle(element, "::-webkit-scrollbar").width)).toBe("auto");
     await page.close();
   });
   it("至少保留一种导出内容，任务运行时锁定角色选择", async () => {

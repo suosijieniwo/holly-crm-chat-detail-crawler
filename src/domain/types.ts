@@ -29,6 +29,7 @@ export interface ConversationSnapshot {
   conversationId: string;
   ordinal: number;
   summary: Readonly<ConversationSummary>;
+  unmatched?: true;
 }
 
 export interface RawMessage {

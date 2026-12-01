@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { JobCheckpoint } from "../domain/types.js";
+import type { ConversationResult, JobCheckpoint } from "../domain/types.js";
 import type { WorkbookWriter } from "../export/workbook-writer.js";
 import type { ListCollectionResult } from "../query/list-collector.js";
 import type { JobStore } from "./checkpoint-store.js";
@@ -44,10 +44,15 @@ export async function runExportFlow(
   const cachedResults = checkpoint.results;
   checkpoint.filter = collected.filter;
   checkpoint.conversations = collected.conversations;
-  checkpoint.results = Object.fromEntries(collected.conversations.flatMap(snapshot => {
-    const result = cachedResults[snapshot.conversationId];
-    return result ? [[snapshot.conversationId, { ...result, snapshot }]] : [];
-  }));
+  checkpoint.results = Object.create(null) as Record<string, ConversationResult>;
+  for (const snapshot of collected.conversations) {
+    const id = snapshot.conversationId;
+    if (snapshot.unmatched) {
+      checkpoint.results[id] = { snapshot, messages: [], status: "failed", reason: "未匹配到会话", rawUniqueMessageCount: 0 };
+    } else if (Object.hasOwn(cachedResults, id)) {
+      checkpoint.results[id] = { ...cachedResults[id]!, snapshot };
+    }
+  }
   checkpoint.completedConversationIds = [...new Set(checkpoint.completedConversationIds)]
     .filter(id => checkpoint.results[id] !== undefined);
   if (checkpoint.senderMappingVersion !== 2) {

@@ -119,7 +119,7 @@ export class WorkbookWriter {
           summary.satisfaction,
           exportableMessages.length,
           result?.declaredMessageCount,
-          result ? statusLabel(result.status) : "未完成"
+          snapshot.unmatched ? "未匹配" : result ? statusLabel(result.status) : "未完成"
         ]);
 
         exportableMessages.forEach((message, index) => {

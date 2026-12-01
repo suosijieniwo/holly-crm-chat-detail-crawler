@@ -13,7 +13,7 @@ export interface DesktopRuntime {
   outputDir: string;
   openBrowser(hooks: BrowserHooks): Promise<void>;
   validateQuery(): Promise<void>;
-  export(template: ActionRequestTemplate, senderSelection: readonly ExportSenderType[], signal: AbortSignal, progress: (value: ExportProgress) => void): Promise<{ output: string; complete: boolean }>;
+  export(template: ActionRequestTemplate, senderSelection: readonly ExportSenderType[], signal: AbortSignal, progress: (value: ExportProgress) => void, conversationIds?: readonly string[]): Promise<{ output: string; complete: boolean }>;
   closeBrowser(): Promise<void>;
 }
 
@@ -22,6 +22,7 @@ export interface DesktopState {
   task: "idle" | "running" | "stopping" | "completed" | "cancelled" | "error";
   message: string;
   queryReady: boolean;
+  idExportReady: boolean;
   querySummary: string;
   progress?: Omit<ExportProgress, "currentConversationId">;
   outputDir: string;
@@ -52,7 +53,7 @@ export class DesktopController {
   constructor(private readonly runtime: DesktopRuntime, private readonly onState: (state: DesktopState) => void = () => {}, senderSelection: readonly ExportSenderType[] = DEFAULT_EXPORT_SENDER_SELECTION) {
     this.state = {
       browser: "closed", task: "idle", message: "先打开后台，在专用 Edge 中登录并查询。",
-      queryReady: false, querySummary: summarize(), outputDir: runtime.outputDir,
+      queryReady: false, idExportReady: false, querySummary: summarize(), outputDir: runtime.outputDir,
       senderSelection: requireExportSenderSelection(senderSelection)
     };
   }
@@ -78,18 +79,18 @@ export class DesktopController {
   private readonly hooks: BrowserHooks = {
     closing: () => {
       this.latest = undefined;
-      this.update({ browser: "closing", queryReady: false, querySummary: summarize() });
+      this.update({ browser: "closing", queryReady: false, idExportReady: false, querySummary: summarize() });
       if (this.active) this.cancellation?.abort(new Error("专用浏览器正在关闭，任务已停止；已有断点保留。"));
       else if (!this.closing) this.update({ message: "正在退出专用 Edge，请等待完成。" });
     },
     query: template => {
       this.latest = template ? structuredClone(template) : undefined;
       if (this.active) return;
-      this.update({ queryReady: Boolean(template && hasMeaningfulFilter(template.data)), querySummary: summarize(template) });
+      this.update({ queryReady: Boolean(template && hasMeaningfulFilter(template.data)), idExportReady: Boolean(template), querySummary: summarize(template) });
     },
     disconnect: () => {
       this.latest = undefined;
-      this.update({ browser: "closed", queryReady: false, querySummary: summarize() });
+      this.update({ browser: "closed", queryReady: false, idExportReady: false, querySummary: summarize() });
       if (this.active) this.cancellation?.abort(new Error("专用浏览器已关闭，任务已停止；已有断点保留。"));
       else if (!this.closing) this.update({ message: "专用浏览器已关闭，点击“打开后台”重新连接。" });
     }
@@ -104,42 +105,56 @@ export class DesktopController {
       this.update({ browser: "open", ...(!alreadyOpen ? { message: "在 Edge 中登录，设置筛选条件并点击“查询”。" } : {}) });
     }).catch(error => {
       this.latest = undefined;
-      this.update({ browser: "closed", queryReady: false, message: error instanceof Error ? error.message : "打开后台失败" });
+      this.update({ browser: "closed", queryReady: false, idExportReady: false, message: error instanceof Error ? error.message : "打开后台失败" });
       throw error;
     }).finally(() => { this.opening = undefined; });
     return this.opening;
   }
 
-  async startExport(): Promise<void> {
+  async startExport(rawConversationIds?: unknown): Promise<void> {
     if (this.closing || this.active) throw new Error("任务正在运行或关闭，请等待完成。");
-    if (this.state.browser !== "open" || !this.latest) throw new Error("请先打开浏览器，设置条件并点击后台“查询”。");
-    if (!hasMeaningfulFilter(this.latest.data)) throw new Error("至少设置一个日期、渠道、标签或用户等筛选条件。");
+    let conversationIds: string[] | undefined;
+    if (rawConversationIds !== undefined) {
+      if (typeof rawConversationIds !== "string") throw new Error("请粘贴会话 ID 文本。");
+      conversationIds = [...new Set(rawConversationIds.split(/[\s,，、;；]+/u).filter(Boolean))];
+      if (conversationIds.length === 0) throw new Error("请至少输入一个会话 ID。");
+      if (conversationIds.some(id => /^\d+(?:\.\d+)?e[+-]?\d+$/i.test(id))) {
+        throw new Error("检测到科学计数法，请从来源复制完整的会话 ID 文本。");
+      }
+    }
+    if (this.state.browser !== "open" || !this.latest) throw new Error("请先在专用 Edge 中登录并点击一次后台“查询”。");
+    if (!conversationIds && !hasMeaningfulFilter(this.latest.data)) throw new Error("至少设置一个日期、渠道、标签或用户等筛选条件。");
     if (!this.runtime.outputDir) throw new Error("请先选择 Excel 保存位置。");
     const template = structuredClone(this.latest);
     const senderSelection = [...this.state.senderSelection];
     this.cancellation = new AbortController();
     this.saveFailed = false;
-    this.update({ task: "running", message: "正在检查查询并固定会话列表…", progress: undefined, complete: undefined, output: undefined, saveFailed: false, querySummary: summarize(template) });
-    this.active = this.execute(template, senderSelection, this.cancellation.signal);
+    const progress = conversationIds ? { total: conversationIds.length, completed: 0, success: 0, partial: 0, failed: 0, checkedIds: 0 } : undefined;
+    this.update({ task: "running", message: conversationIds ? "正在按会话 ID 核对会话…" : "正在检查查询并固定会话列表…", progress, complete: undefined, output: undefined, saveFailed: false, querySummary: summarize(template) });
+    this.active = this.execute(template, senderSelection, this.cancellation.signal, conversationIds);
     try { await this.active; }
     finally {
       this.active = undefined;
       this.cancellation = undefined;
-      this.update({ queryReady: Boolean(this.latest && hasMeaningfulFilter(this.latest.data)), querySummary: summarize(this.latest) });
+      this.update({ queryReady: Boolean(this.latest && hasMeaningfulFilter(this.latest.data)), idExportReady: Boolean(this.latest), querySummary: summarize(this.latest) });
     }
   }
 
-  private async execute(template: ActionRequestTemplate, senderSelection: readonly ExportSenderType[], signal: AbortSignal): Promise<void> {
+  private async execute(template: ActionRequestTemplate, senderSelection: readonly ExportSenderType[], signal: AbortSignal, conversationIds?: readonly string[]): Promise<void> {
     try {
       await this.runtime.validateQuery();
       signal.throwIfAborted();
-      const result = await this.runtime.export(template, senderSelection, signal, value => {
-        const { total, completed, success, partial, failed } = value;
-        this.update({ progress: { total, completed, success, partial, failed }, ...(signal.aborted ? {} : { message: "正在采集会话，完成后自动生成 Excel。" }) });
-      });
+      const onProgress = (value: ExportProgress): void => {
+        const { currentConversationId: _id, ...progress } = value;
+        this.update({ progress, ...(signal.aborted ? {} : { message: progress.checkedIds === undefined ? "正在采集会话，完成后自动生成 Excel。" : "正在按会话 ID 核对会话…" }) });
+      };
+      const result = conversationIds ? await this.runtime.export(template, senderSelection, signal, onProgress, conversationIds)
+        : await this.runtime.export(template, senderSelection, signal, onProgress);
       signal.throwIfAborted();
       this.update({ task: "completed", output: result.output, complete: result.complete,
-        message: result.complete ? "导出完成，Excel 已校验。" : "Excel 已生成，部分会话未完整；断点已保留，相同筛选可重试。" });
+        message: result.complete ? "导出完成，Excel 已校验。" : conversationIds
+          ? "Excel 已生成。请在会话汇总中查看各项状态，用同一批 ID 可重试。"
+          : "Excel 已生成，部分会话未完整；断点已保留，相同筛选可重试。" });
     } catch (error) {
       const failedSaving = error instanceof AggregateError;
       this.saveFailed = failedSaving;
@@ -155,7 +170,7 @@ export class DesktopController {
   async stopExport(): Promise<void> {
     if (!this.active) return;
     this.update({ task: "stopping", message: "正在停止并保存进度，请稍候…" });
-    this.cancellation?.abort(new Error("已停止；已有任务断点保留，下次使用相同筛选可继续。"));
+    this.cancellation?.abort(new Error("已停止；已有任务断点保留，下次使用相同条件或会话 ID 可继续。"));
     await this.active;
   }
 
@@ -167,7 +182,7 @@ export class DesktopController {
       if (this.saveFailed && !allowUnsavedExit) throw new Error(this.state.message);
       await this.runtime.closeBrowser();
       this.latest = undefined;
-      this.update({ browser: "closed", queryReady: false });
+      this.update({ browser: "closed", queryReady: false, idExportReady: false });
     } catch (error) {
       this.closing = false;
       throw error;

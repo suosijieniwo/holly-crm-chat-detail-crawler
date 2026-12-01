@@ -26,16 +26,20 @@
       <svg id="settings-restore-mark" viewBox="0 0 12 12" hidden><path d="M4 3V1h7v7H9"/><rect x="1" y="4" width="7" height="7" rx="1"/></svg>
     </div>
   </header>
-  <div class="app">
-    <main class="workspace">
-      <section aria-labelledby="query-title">
+  <main class="app" tabindex="0" aria-label="会话导出">
+    <div class="workspace">
+      <section aria-label="导出范围">
         <div class="section-heading">
           <div class="query">
-            <h2 id="query-title">后台查询</h2>
+            <div class="scope-selection" role="radiogroup" aria-label="导出方式">
+              <label><input id="scope-query" type="radio" name="export-scope" checked><span>后台筛选</span></label>
+              <label><input id="scope-ids" type="radio" name="export-scope"><span>按会话 ID</span></label>
+            </div>
             <p id="query-summary">在专用 Edge 中登录并查询。</p>
           </div>
           <button class="button primary" id="open-browser"><span>打开后台</span></button>
         </div>
+        <textarea id="conversation-ids" aria-label="会话 ID" rows="3" spellcheck="false" placeholder="粘贴会话 ID，支持换行或逗号分隔" hidden></textarea>
         <div class="sender-selection" role="group" aria-labelledby="sender-label">
           <span id="sender-label">导出内容</span>
           <label><input id="sender-visitor" type="checkbox" value="visitor" data-sender>用户</label>
@@ -76,8 +80,8 @@
           <button class="button secondary" id="open-file" hidden>打开 Excel</button>
         </div>
       </section>
-    </main>
-  </div>
+    </div>
+  </main>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading">
       <h2 id="settings-title">设置</h2>

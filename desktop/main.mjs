@@ -112,10 +112,10 @@ async function start() {
   };
   handle("getState", () => controller.getState());
   handle("openBrowser", () => { if (maintenance || closing) throw new Error("工具正在清理或关闭，请稍候。"); return controller.openBrowser(); });
-  handle("startExport", async () => {
+  handle("startExport", async conversationIds => {
     if (maintenance || closing) throw new Error("工具正在处理其他操作，请稍候。");
     if (!paths.outputDir && !await chooseOutputDirectory()) return false;
-    return controller.startExport();
+    return controller.startExport(conversationIds);
   });
   handle("stopExport", () => controller.stopExport());
   handle("selectOutputDirectory", chooseOutputDirectory);

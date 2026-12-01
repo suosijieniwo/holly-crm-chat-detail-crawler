@@ -50,6 +50,13 @@ const template: ActionRequestTemplate = {
 };
 
 describe("ListCollector", () => {
+  it("首页无精确匹配且后台还有结果时，不把 ID 误报为未匹配", async () => {
+    const collector = new ListCollector(contract, {
+      async execute() { return { success: true, count: 3, list: [{ SequenceId: "other" }] }; }
+    });
+    await expect(collector.findById(template, "target", new AbortController().signal)).rejects.toThrow(/精确查询/);
+  });
+
   it("固定筛选并遍历全部页，按会话ID去重", async () => {
     const calls: number[] = [];
     const executor: ActionExecutor = {

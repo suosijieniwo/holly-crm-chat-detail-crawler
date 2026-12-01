@@ -21,6 +21,7 @@ export interface ExportProgress {
   success: number;
   partial: number;
   failed: number;
+  checkedIds?: number;
   currentConversationId?: string;
 }
 
@@ -81,8 +82,8 @@ export class ExportJob {
   ): Promise<JobCheckpoint> {
     const completed = new Set(checkpoint.completedConversationIds);
     checkpoint.completedConversationIds = [...completed];
-    const pending = checkpoint.conversations.filter((item) => checkpoint.results[item.conversationId]?.status !== "success");
-    const processed = new Set(checkpoint.conversations.filter(item => checkpoint.results[item.conversationId]?.status === "success").map(item => item.conversationId));
+    const processed = new Set(checkpoint.conversations.filter(item => item.unmatched || checkpoint.results[item.conversationId]?.status === "success").map(item => item.conversationId));
+    const pending = checkpoint.conversations.filter(item => !processed.has(item.conversationId));
     let nextIndex = 0;
     let completedSinceSave = 0;
     let consecutiveFailures = 0;
