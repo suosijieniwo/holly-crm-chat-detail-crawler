@@ -12,6 +12,7 @@ function render(state) {
   const connected = state.browser === "open";
   const byIds = idScope.checked;
   const scopeReady = byIds ? state.idExportReady : state.queryReady;
+  byId("connection").textContent = scopeReady ? (byIds ? "会话 ID" : "当前查询") : connected ? "等待查询" : "连接后台";
   const browserButton = byId("open-browser");
   const needsBrowser = (!connected || !scopeReady) && !running;
   browserButton.disabled = opening;
@@ -33,6 +34,7 @@ function render(state) {
     input.disabled = running || opening;
   }
   byId("start-export").disabled = !connected || !scopeReady || (byIds && !idsInput.value.trim()) || !senderSelection.length || running || opening;
+  byId("start-export").hidden = running;
   byId("stop-export").hidden = !running;
   byId("stop-export").disabled = state.task !== "running";
   byId("clear-jobs").disabled = running || opening;
