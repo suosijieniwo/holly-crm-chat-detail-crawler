@@ -19,8 +19,6 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "test:watch": "vitest",
     "discover": "tsx src/reconnaissance/capture-session.ts",
     "start": "node dist/src/main.js",
     "desktop": "npm run build && electron .",
@@ -36,7 +34,6 @@
     "electron": "44.9.0",
     "electron-builder": "26.15.3",
     "tsx": "4.23.12",
-    "typescript": "7.0.2",
-    "vitest": "4.1.11"
+    "typescript": "7.0.2"
   }
 }

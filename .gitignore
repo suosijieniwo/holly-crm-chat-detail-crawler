@@ -6,7 +6,6 @@
 !/package.json
 !/package-lock.json
 !/tsconfig.json
-!/vitest.config.ts
 !/electron-builder.yml
 !/启动聊天记录导出工具.bat
 !/清除未完成任务.bat
@@ -14,7 +13,6 @@
 !/src/
 !/desktop/
 !/scripts/
-!/tests/
 !/config/
 !/docs/
 !/examples/
@@ -26,14 +24,11 @@
 # Internal plans, captures and local backup references stay private.
 /docs/*
 !/docs/user-guide-zh-CN.md
-!/docs/acceptance-checklist.md
 !/docs/images/
 /docs/images/*
 !/docs/images/desktop-v1.0.6.png
 !/docs/images/desktop-v1.1.0.png
 !/docs/images/desktop-v1.1.1.png
-/tests/fixtures/*
-!/tests/fixtures/live-session-redacted.json
 
 # Runtime data and generated builds never enter Git history.
 **/node_modules/

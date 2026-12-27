@@ -39,10 +39,9 @@ npx --no-install install-electron
 npm run desktop
 ```
 
-- `npm test` 运行测试，界面测试需要 Edge。
 - `npm run build` 编译 TypeScript，之后可用 `npm start` 启动命令行版。
 - `npm run package:portable` 在 `release` 目录生成 Windows 免安装版。
 
-[本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [验收清单](docs/acceptance-checklist.md) · [MIT 许可证](LICENSE)
+[本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [MIT 许可证](LICENSE)
 
 本项目由第三方开发，与合力 CRM 官方无隶属关系。
