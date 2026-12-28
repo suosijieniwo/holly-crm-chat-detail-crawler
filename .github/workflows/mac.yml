@@ -21,20 +21,37 @@ jobs:
       - run: npm ci
       - run: npx --no-install install-electron
       - run: npm run package:mac
-      - name: Verify bundle and launch
+      - name: Verify bundle
         run: |
           set -euo pipefail
           bundle=$(find release -maxdepth 2 -name '*.app' -print -quit)
           codesign --verify --deep --strict "$bundle"
-          export BUNDLE="$bundle"
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+      - name: Launch and check desktop controls
+        timeout-minutes: 3
+        run: |
+          bundle="$BUNDLE"
           export BINARY=$(plutil -extract CFBundleExecutable raw "$bundle/Contents/Info.plist")
           node --input-type=module <<'JS'
-          import { _electron } from "playwright-core";
+          import { chromium } from "playwright-core";
           import { resolve } from "node:path";
           import assert from "node:assert/strict";
-          const app = await _electron.launch({executablePath: resolve(process.env.BUNDLE, "Contents/MacOS", process.env.BINARY), timeout: 30000});
+          import { spawn } from "node:child_process";
+          import { setTimeout as wait } from "node:timers/promises";
+          const exe = resolve(process.env.BUNDLE, "Contents/MacOS", process.env.BINARY);
+          const child = spawn(exe, ["--remote-debugging-port=9333"], {stdio:"inherit"});
           try {
-            const page = await app.firstWindow({timeout: 20000});
+            const url = "http://127.0.0.1:9333";
+            for (let i = 0; i < 60; i++) {
+              if (child.exitCode !== null) throw Error("App exited early");
+              if (await fetch(url + "/json/version").catch(() => null)) break;
+              await wait(500);
+            }
+            const browser = await chromium.connectOverCDP(url, {timeout: 10000});
+            const context = browser.contexts()[0];
+            const page = context.pages()[0] ?? await context.waitForEvent("page", {timeout: 15000});
+            page.on("pageerror", console.error);
+            page.setDefaultTimeout(10000);
             await page.locator("body.mac #scope-ids").check({timeout: 10000});
             assert(await page.locator("#conversation-ids").isVisible());
             assert((await page.evaluate(() => window.exporter.getState())).ok);
@@ -42,8 +59,13 @@ jobs:
             await page.locator("dialog[open]").waitFor({timeout: 5000});
             await page.keyboard.press("Escape");
             await page.locator("dialog[open]").waitFor({state: "hidden"});
-          } finally { await app.close(); }
+            console.log("Desktop checks passed");
+            await browser.close();
+          } finally { child.kill("SIGKILL"); }
           JS
+      - name: Archive app
+        run: |
+          bundle="$BUNDLE"
           name="Holly-CRM-Chat-Exporter-v$(node -p "require('./package.json').version")-mac-$(uname -m)"
           ditto -c -k --sequesterRsrc --keepParent "$bundle" "$name.zip"
           echo "NAME=$name" >> "$GITHUB_ENV"
