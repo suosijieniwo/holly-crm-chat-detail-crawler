@@ -37,6 +37,8 @@
 !/docs/images/desktop-v1.1.2.png
 !/docs/images/desktop-v1.1.3.png
 !/docs/images/scope-v1.1.2.gif
+!/docs/images/scope-v1.1.4.gif
+!/docs/images/desktop-v1.1.4.png
 
 # Runtime data and generated builds never enter Git history.
 **/node_modules/

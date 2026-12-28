@@ -168,7 +168,7 @@ if (api) {
 
 const glass = window.QyinGlass;
 glass.configure({ reflection: "soft" });
-for (const panel of document.querySelectorAll(".panel, dialog, .scope-drop")) {
+for (const panel of document.querySelectorAll(".panel, dialog")) {
   glass.surface(panel, { material: 1 });
 }
 for (const button of document.querySelectorAll(".button.primary, .button.secondary")) {
@@ -176,13 +176,37 @@ for (const button of document.querySelectorAll(".button.primary, .button.seconda
 }
 
 const drop = document.querySelector(".scope-drop");
+glass.surface(drop, { material: 1, smoothing: false });
 const motion = byId("drop-motion");
 motion.checked = localStorage.getItem("drop-motion") !== "off";
 motion.addEventListener("change", () => {
   localStorage.setItem("drop-motion", motion.checked ? "on" : "off");
 });
 let activeScope = idScope.checked ? idScope : byId("scope-query");
+// Keep the original glyph positions and reveal only the stroke under the glass.
+const scopeInk = [...drop.parentElement.querySelectorAll("label > span")].map(label => {
+  const ink = label.cloneNode(true);
+  ink.className = "scope-ink";
+  ink.setAttribute("aria-hidden", "true");
+  label.after(ink);
+  return ink;
+});
 let glide;
+let inkFrame;
+function syncScopeInk() {
+  if (glide.playState === "finished" || glide.playState === "idle") {
+    for (const ink of scopeInk) ink.style.removeProperty("clip-path");
+    return;
+  }
+  const glassRect = drop.getBoundingClientRect();
+  for (const ink of scopeInk) {
+    const rect = ink.getBoundingClientRect();
+    const inset = [glassRect.top - rect.top, rect.right - glassRect.right,
+      rect.bottom - glassRect.bottom, glassRect.left - rect.left];
+    ink.style.clipPath = `inset(${inset.join("px ")}px round 999px)`;
+  }
+  inkFrame = requestAnimationFrame(syncScopeInk);
+}
 drop.parentElement.addEventListener("change", event => {
   const previous = activeScope.parentElement.getBoundingClientRect();
   const current = event.target.parentElement.getBoundingClientRect();
@@ -194,14 +218,16 @@ drop.parentElement.addEventListener("change", event => {
   const x = previous.left - current.left + offset.e;
   const y = previous.top - current.top + offset.f;
   const vertical = Math.abs(y) > Math.abs(x);
-  const frame = (distance, width, height, time) => ({
+  const frame = (distance, width, height, time, easing) => ({
     transform: `translate(${x * distance}px, ${y * distance}px) scale(${width}, ${height})`,
-    offset: time, easing: "ease-in-out"
+    offset: time, easing
   });
   glide = drop.animate([
-    frame(1, offset.a, offset.d, 0),
-    frame(.5, vertical ? .78 : 1.36, vertical ? 1.46 : .82, .43),
-    frame(-.055, vertical ? 1.055 : .95, vertical ? .92 : 1.05, .77),
+    frame(1, offset.a, offset.d, 0, "ease-in"),
+    frame(.55, vertical ? .98 : 1.1, vertical ? 1.12 : .98, .36, "ease-out"),
+    frame(-.035, vertical ? 1.015 : .99, vertical ? .98 : 1.015, .77, "ease-in-out"),
     frame(0, 1, 1, 1)
-  ], 560);
+  ], 380);
+  cancelAnimationFrame(inkFrame);
+  syncScopeInk();
 });
