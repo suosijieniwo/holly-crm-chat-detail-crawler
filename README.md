@@ -45,6 +45,4 @@ npm run desktop
 
 [本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [MIT 许可证](LICENSE)
 
-界面使用 [青音液态玻璃 3.0](desktop/glass/LICENSE-MIT)。
-
 本项目由第三方开发，与合力 CRM 官方无隶属关系。
