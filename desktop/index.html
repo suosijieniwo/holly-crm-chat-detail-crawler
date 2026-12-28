@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>客服聊天记录导出工具</title>
+  <link rel="stylesheet" href="glass/glass.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="glass/core.js" defer></script>
+  <script src="glass/surface.js" defer></script>
+  <script src="glass/button.js" defer></script>
   <script src="renderer.js" defer></script>
 </head>
 <body>
@@ -31,6 +35,7 @@
       <aside class="rail">
         <h2 id="scope-label">导出方式</h2>
         <div class="scope-selection" role="radiogroup" aria-labelledby="scope-label">
+          <div class="scope-drop" aria-hidden="true"></div>
           <label><input id="scope-query" type="radio" name="export-scope" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>后台筛选</span></label>
           <label><input id="scope-ids" type="radio" name="export-scope"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 6 20M18 4l-4 16M4 9h17M3 15h17"/></svg>按会话 ID</span></label>
         </div>
@@ -42,7 +47,7 @@
             <h2 id="connection">连接后台</h2>
             <p id="query-summary">在专用 Edge 中登录并查询。</p>
           </div>
-          <button class="button primary" id="open-browser"><span>打开后台</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+          <button class="button primary" id="open-browser"><span data-qg-glyph>打开后台</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
         </section>
         <textarea id="conversation-ids" aria-label="会话 ID" rows="3" spellcheck="false" placeholder="粘贴会话 ID，支持换行或逗号分隔" hidden></textarea>
         <section>
@@ -60,10 +65,10 @@
             <p id="result-path" hidden></p>
           </div>
           <div class="file-actions">
-            <button class="button secondary" id="select-output"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3zM3 10h18"/></svg>选择文件夹</button>
+            <button class="button secondary" id="select-output"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3zM3 10h18"/></svg><span data-qg-glyph>选择文件夹</span></button>
             <button class="button quiet" id="change-output" hidden>更换位置</button>
             <button class="button quiet" id="open-folder" hidden>打开文件夹</button>
-            <button class="button secondary" id="open-file" hidden>打开 Excel</button>
+            <button class="button secondary" id="open-file" hidden><span data-qg-glyph>打开 Excel</span></button>
           </div>
         </section>
         <section class="progress-section" aria-label="导出任务">
@@ -81,8 +86,8 @@
             </dl>
           </div>
           <div class="export-actions">
-            <button class="button primary" id="start-export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>开始导出</button>
-            <button class="button secondary" id="stop-export" hidden disabled>停止并保留进度</button>
+            <button class="button primary" id="start-export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-qg-glyph>开始导出</span></button>
+            <button class="button secondary" id="stop-export" hidden disabled><span data-qg-glyph>停止并保留进度</span></button>
           </div>
           <p id="action-feedback" role="alert"></p>
         </section>
@@ -98,11 +103,11 @@
     </div>
     <section class="settings-row">
       <div><h3>未完成任务</h3><p>清除进度后，下次从头采集。</p></div>
-      <button class="button secondary" id="clear-jobs">清除任务</button>
+      <button class="button secondary" id="clear-jobs"><span data-qg-glyph>清除任务</span></button>
     </section>
     <section class="settings-row">
       <div><h3>专用登录状态</h3><p>关闭专用 Edge 后可清除。</p></div>
-      <button class="button secondary" id="clear-login">清除登录</button>
+      <button class="button secondary" id="clear-login"><span data-qg-glyph>清除登录</span></button>
     </section>
     <p id="settings-feedback" role="status"></p>
   </dialog>

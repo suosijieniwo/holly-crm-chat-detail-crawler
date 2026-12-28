@@ -164,3 +164,24 @@ if (api) {
   byId("task-message").textContent = "请通过 exe 启动工具。";
   byId("open-browser").disabled = true;
 }
+
+const glass = window.QyinGlass;
+glass.configure({ reflection: "soft" });
+for (const panel of document.querySelectorAll(".panel, dialog, .scope-drop")) {
+  glass.surface(panel, { material: 1 });
+}
+for (const button of document.querySelectorAll(".button.primary, .button.secondary")) {
+  glass.button(button, { material: 0 });
+}
+
+const drop = document.querySelector(".scope-drop");
+drop.parentElement.addEventListener("change", () => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const vertical = matchMedia("(min-width: 621px)").matches;
+  drop.animate([
+    { scale: getComputedStyle(drop).scale },
+    { scale: vertical ? ".78 .92" : ".92 .78", offset: .3 },
+    { scale: vertical ? "1.04 .95" : ".95 1.04", offset: .73 },
+    { scale: "1" }
+  ], { duration: 490, easing: "ease-in-out" });
+});

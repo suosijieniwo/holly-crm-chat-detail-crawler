@@ -2,9 +2,9 @@
 
 把合力 CRM 的聊天记录保存为 Excel。可以导出后台筛选出的全部会话，也可以直接粘贴一列会话 ID，只导出指定的记录。
 
-**[下载 Windows 64 位免安装版 v1.1.1](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.1/Holly-CRM-Chat-Exporter-v1.1.1.exe)** · [使用说明](docs/user-guide-zh-CN.md) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
+**[下载 Windows 64 位免安装版 v1.1.2](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.2/Holly-CRM-Chat-Exporter-v1.1.2.exe)** · [使用说明](docs/user-guide-zh-CN.md) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
 
-![按会话 ID 导出，图中为示例数据](docs/images/desktop-v1.1.1.png)
+![按会话 ID 导出，图中为示例数据](docs/images/desktop-v1.1.2.png)
 
 ## 怎么导出
 
@@ -43,5 +43,7 @@ npm run desktop
 - `npm run package:portable` 在 `release` 目录生成 Windows 免安装版。
 
 [本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [MIT 许可证](LICENSE)
+
+界面使用 [青音液态玻璃 3.0](desktop/glass/LICENSE-MIT)。
 
 本项目由第三方开发，与合力 CRM 官方无隶属关系。
