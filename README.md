@@ -8,7 +8,7 @@
 
 ## 怎么导出
 
-双击下载的 EXE，点「打开后台」。在工具打开的 Edge 中登录，进入「会话记录高级查询」，点一次「查询」。导出期间请保持网页打开。
+启动桌面应用，点「打开后台」。在工具打开的 Edge 中登录，进入「会话记录高级查询」，点一次「查询」。导出期间请保持网页打开。
 
 | 想导出的范围 | 操作 |
 | --- | --- |
@@ -31,7 +31,7 @@
 
 ## 从源码运行
 
-在 Windows 上安装 Node.js 24 或更高版本，在项目目录执行以下命令。
+在 Windows 或 macOS 上安装 Node.js 24 或更高版本，在项目目录执行以下命令。
 
 ```powershell
 npm ci
@@ -41,6 +41,7 @@ npm run desktop
 
 - `npm run build` 编译 TypeScript，之后可用 `npm start` 启动命令行版。
 - `npm run package:portable` 在 `release` 目录生成 Windows 免安装版。
+- `npm run package:mac` 在 Mac 上构建当前架构的应用。预览包见 [macOS 构建记录](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/actions/workflows/mac.yml)，未经过 Apple 公证。
 
 [本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [MIT 许可证](LICENSE)
 

@@ -2,15 +2,25 @@
 
 ## 桌面免安装版
 
-从 [GitHub Releases](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/latest) 下载 Windows 免安装 exe，软件界面显示中文名称「客服聊天记录导出工具」。需要 Windows x64、Microsoft Edge、可访问后台的网络与有查询权限的账号，不需要安装 Node.js。
+Windows 用户可在 [GitHub Releases](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/latest) 下载已发布的 x64 免安装版。Mac 用户在 [macOS 构建记录](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/actions/workflows/mac.yml) 中选择成功的任务，下载对应芯片的压缩包。Apple 芯片选 arm64，Intel 选 x86_64。测试版未经过 Apple 公证，系统可能阻止启动。
 
-1. 双击 exe，点击“打开后台”。
+两端都需要安装 Microsoft Edge，并使用有查询权限的账号登录。在 Mac 上，Edge 应放在系统或个人的「应用程序」文件夹里。
+
+1. 启动工具，点击“打开后台”。
 2. 在专用 Edge 中登录，设置筛选条件并点击网页原有的“查询”。
 3. 回到工具左侧，选择「后台筛选」，确认当前查询后点击“开始导出”。首次导出时选择保存文件夹，取消选择不会启动采集。也可以先在「Excel 保存位置」旁点击「选择文件夹」。
 4. 导出完成后，点「打开 Excel」查看结果。工具会记住保存位置。需要换目录时，等任务结束后点「更换位置」，原来的文件会留在原处。
 5. 点击“停止并保留进度”会等待在途操作收尾，同一窗口可以继续下一次导出。
 
 在「导出内容」中勾选「用户」「客服」「机器人」，至少选择一类。默认选择用户和客服，设置保存在本机并在重启后沿用。系统通知始终不导出；角色选择只控制最终写入 Excel 的消息内容，不改变后台筛选条件。
+
+### 导出提醒和切换动效
+
+从 v1.1.3 开始，Excel 保存后会发出系统通知。部分会话未完整导出时，通知会提示复查。点击通知可定位文件。取消任务或导出失败时不会发送完成通知。
+
+Windows 免安装版启动时会在当前用户的开始菜单注册快捷方式。收不到提醒时，检查系统的通知权限和勿扰模式。Mac 构建使用临时签名，通知能否送达还需在目标设备上确认。
+
+在「设置」中可单独关闭「液滴切换动效」。
 
 ### 按会话 ID 批量导出
 
@@ -57,6 +67,8 @@ Excel 生成不代表每段会话完整：请查看“导出状态”。存在�
 工具自身发起的采集请求中，任何其他动作名、其他域名、PUT、PATCH、DELETE 请求都会被本地安全策略拒绝。该策略不接管后台网页的全部请求。工具不会主动修改标签、备注、状态、工单或发送消息。
 
 ## 本机文件位置
+
+下列路径按 Windows 列出。macOS 上将 `%LOCALAPPDATA%\CustomerChatExporter` 换成 `~/Library/Application Support/CustomerChatExporter`，子目录和文件名相同。
 
 - 专用登录状态：`%LOCALAPPDATA%\CustomerChatExporter\edge-profile`
 - 未完成任务：`%LOCALAPPDATA%\CustomerChatExporter\jobs`
