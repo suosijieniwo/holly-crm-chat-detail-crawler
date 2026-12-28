@@ -9,13 +9,14 @@ import { resolveAppPaths } from "../dist/src/config/paths.js";
 import { clearDedicatedLogin, clearUnfinishedJobs } from "../dist/src/cleanup/local-cleanup.js";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
+const mac = process.platform === "darwin";
 let window;
 export let controller;
 let maintenance = false;
 let closing = false;
 let quitAllowed = false;
 app.setName("客服聊天记录导出工具");
-app.setAppUserModelId("com.customerchatexporter.desktop");
+if (!mac) app.setAppUserModelId("com.customerchatexporter.desktop");
 const hasLock = app.requestSingleInstanceLock();
 if (!hasLock) app.quit();
 else {
@@ -42,12 +43,14 @@ async function start() {
     width: 820, height: 560, minWidth: 680, minHeight: 540,
     titleBarStyle: "hidden",
     // Let the renderer's title bar and dialog backdrop show through the window controls.
-    titleBarOverlay: { color: "#00000000", symbolColor: "#080808", height: 44 },
+    ...(mac ? { trafficLightPosition: { x: 14, y: 15 } } : {
+      titleBarOverlay: { color: "#00000000", symbolColor: "#080808", height: 44 }
+    }),
     title: "客服聊天记录导出工具", backgroundColor: "#ffffff", show: false,
-    icon: path.join(directory, "assets", "app.ico"), autoHideMenuBar: true,
+    icon: path.join(directory, "assets", mac ? "app.png" : "app.ico"), autoHideMenuBar: true,
     webPreferences: { preload: path.join(directory, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
-  window.removeMenu();
+  if (!mac) window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", event => event.preventDefault());
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -65,7 +68,7 @@ async function start() {
     window.setMaximizable(!open);
     window.setFullScreenable(!open);
     window.setClosable(!open);
-    window.setTitleBarOverlay({ symbolColor: open ? "#546d6a" : "#203d3e" });
+    if (!mac) window.setTitleBarOverlay({ symbolColor: open ? "#546d6a" : "#203d3e" });
   };
   handle("setSettingsOpen", open => {
     if (typeof open !== "boolean") throw new Error("设置窗口状态无效。");

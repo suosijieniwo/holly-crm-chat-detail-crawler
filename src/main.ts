@@ -26,7 +26,7 @@ import { loadSiteContract } from "./reconnaissance/contract-schema.js";
 import { ReadonlyRequestPolicy } from "./security/request-policy.js";
 
 function openOutputFolder(folder: string): void {
-  const child = spawn("explorer.exe", [folder], {
+  const child = spawn(process.platform === "darwin" ? "open" : "explorer.exe", [folder], {
     detached: true,
     stdio: "ignore",
     windowsHide: true

@@ -1,0 +1,54 @@
+name: macOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install install-electron
+      - run: npm run package:mac
+      - name: Verify bundle and launch
+        run: |
+          set -euo pipefail
+          bundle=$(find release -maxdepth 2 -name '*.app' -print -quit)
+          codesign --verify --deep --strict "$bundle"
+          export BUNDLE="$bundle"
+          node --input-type=module <<'JS'
+          import { _electron } from "playwright-core";
+          import { resolve } from "node:path";
+          import assert from "node:assert/strict";
+          const app = await _electron.launch({executablePath: resolve(process.env.BUNDLE, "Contents/MacOS/CustomerChatExporter"), timeout: 30000});
+          try {
+            const page = await app.firstWindow({timeout: 20000});
+            await page.locator("body.mac #scope-ids").check({timeout: 10000});
+            assert(await page.locator("#conversation-ids").isVisible());
+            assert((await page.evaluate(() => window.exporter.getState())).ok);
+            await page.locator("#settings-button").click();
+            await page.locator("dialog[open]").waitFor({timeout: 5000});
+            await page.keyboard.press("Escape");
+            await page.locator("dialog[open]").waitFor({state: "hidden"});
+          } finally { await app.close(); }
+          JS
+          name="Holly-CRM-Chat-Exporter-v$(node -p "require('./package.json').version")-mac-$(uname -m)"
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" "$name.zip"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.zip
+          compression-level: 0
+          if-no-files-found: error

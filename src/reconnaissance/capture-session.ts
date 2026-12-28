@@ -147,8 +147,8 @@ async function waitForOperator(
 
 export async function captureSession(): Promise<{ outputPath: string; observationCount: number }> {
   const appPaths = resolveAppPaths();
-  const discoveryDir = path.win32.join(appPaths.appRoot, "discovery");
-  const outputPath = path.win32.join(discoveryDir, "observed-shapes.json");
+  const discoveryDir = path.join(appPaths.appRoot, "discovery");
+  const outputPath = path.join(discoveryDir, "observed-shapes.json");
   mkdirSync(appPaths.profileDir, { recursive: true });
   mkdirSync(discoveryDir, { recursive: true });
 

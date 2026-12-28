@@ -1,6 +1,7 @@
 "use strict";
 const byId = id => document.getElementById(id);
 const api = window.exporter;
+if (api?.isMac) document.body.classList.add("mac");
 const idScope = byId("scope-ids");
 const idsInput = byId("conversation-ids");
 let lastState;
@@ -161,7 +162,7 @@ if (api) {
   api.onState(render);
   api.getState().then(result => { if (result.ok && !lastState) render(result.value); else if (!result.ok) throw new Error(result.error); }).catch(error => { byId("task-message").textContent = `启动失败：${error.message}`; });
 } else {
-  byId("task-message").textContent = "请通过 exe 启动工具。";
+  byId("task-message").textContent = "请从桌面应用启动工具。";
   byId("open-browser").disabled = true;
 }
 

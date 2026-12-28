@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { access } from "node:fs/promises";
 import path from "node:path";
 
@@ -18,6 +19,10 @@ async function existing(paths: string[]): Promise<string | undefined> {
 }
 
 export async function findEdgeExecutable(): Promise<string | undefined> {
+  if (process.platform === "darwin") {
+    const edge = "Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge";
+    return existing([path.join("/", edge), path.join(homedir(), edge)]);
+  }
   const candidates = [
     process.env.ProgramFiles && path.join(process.env.ProgramFiles, "Microsoft", "Edge", "Application", "msedge.exe"),
     process.env["ProgramFiles(x86)"] &&
@@ -37,6 +42,6 @@ export async function launchDedicatedEdge(paths: AppPaths): Promise<BrowserConte
     executablePath,
     headless: false,
     viewport: null,
-    args: ["--start-maximized"]
+    args: process.platform === "darwin" ? [] : ["--start-maximized"]
   });
 }

@@ -8,7 +8,7 @@
   --gutter: 24px;
   --amber: #444;
   --red: #141414;
-  font: 14px/1.5 "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font: 14px/1.5 "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--canvas);
 }
@@ -21,8 +21,8 @@ body {
   grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   background:
-    radial-gradient(ellipse 85% 124% at 110% 116%, #fafafa 41%, #bebebe 49%, white 49.5%, transparent 53%),
-    radial-gradient(ellipse 98% 90% at -15% 119%, #fff 26%, #c9c9c9 55%, white 56%, transparent 65%),
+    radial-gradient(ellipse 85% 124% at 110% 116%, #fafafa 41%, #bebebe 49%, white calc(49% + 1px), transparent 53%),
+    radial-gradient(ellipse 98% 90% at -15% 119%, #fff 26%, #c9c9c9 55%, white calc(55% + 1px), transparent 65%),
     linear-gradient(132deg, white 12%, #dedede 55%, white 92%);
   --rim: inset 0 1px 1px white, inset 0 -1px 2px #81818122;
   --lift: 0 4px 12px #5d5d5d14, 0 1px 3px #52525212;
@@ -68,6 +68,7 @@ body {
   justify-content: space-between;
   gap: 16px;
 }
+.mac .titlebar-content { padding-left: 94px; }
 .brand { gap: 9px; min-width: 0; }
 .brand img { width: 26px; height: 26px; }
 .brand h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }

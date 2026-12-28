@@ -1,6 +1,6 @@
 {
   "name": "customer-chat-exporter",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "private": true,
   "type": "module",
   "description": "按后台筛选条件或会话 ID 批量导出合力 CRM 聊天记录到 Excel",
@@ -22,6 +22,7 @@
     "discover": "tsx src/reconnaissance/capture-session.ts",
     "start": "node dist/src/main.js",
     "desktop": "npm run build && electron .",
+    "package:mac": "npm run build && electron-builder --mac dir --publish never",
     "package:portable": "npm run build && node scripts/package-desktop.mjs"
   },
   "dependencies": {
