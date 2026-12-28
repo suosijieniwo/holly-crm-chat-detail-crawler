@@ -2,9 +2,15 @@
 
 把合力 CRM 的聊天记录保存为 Excel。可以导出后台筛选出的全部会话，也可以直接粘贴一列会话 ID，只导出指定的记录。
 
-**[下载 Windows 64 位免安装版 v1.1.2](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.2/Holly-CRM-Chat-Exporter-v1.1.2.exe)** · [使用说明](docs/user-guide-zh-CN.md) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
+## 下载 v1.1.3
 
-![按会话 ID 导出，图中为示例数据](docs/images/desktop-v1.1.2.png)
+[Windows 64 位免安装版](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.3/Holly-CRM-Chat-Exporter-v1.1.3.exe) · [Mac Apple 芯片](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.3/Holly-CRM-Chat-Exporter-v1.1.3-mac-arm64.zip) · [Mac Intel 芯片](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.3/Holly-CRM-Chat-Exporter-v1.1.3-mac-x86_64.zip)
+
+Mac 版尚未经过 Apple 公证，系统可能阻止启动。两种系统都需要安装 Microsoft Edge。
+
+[使用说明](docs/user-guide-zh-CN.md) · [更新记录与校验文件](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/tag/v1.1.3) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
+
+![按会话 ID 导出，图中为示例数据](docs/images/desktop-v1.1.3.png)
 
 ## 怎么导出
 
@@ -18,6 +24,8 @@
 默认导出用户和客服的消息。需要机器人回复时，勾选「机器人」。点「开始导出」，首次使用时选择保存文件夹。
 
 ## 怎么核对结果
+
+Excel 保存后，工具会发送系统通知。点击通知可定位文件。
 
 先看 **会话汇总**，每条会话占一行。按「导出状态」筛出需要复查的记录，再到 **消息明细** 按会话 ID 查看聊天内容。图片、语音和附件只保留链接，系统通知不导出。
 
@@ -41,7 +49,7 @@ npm run desktop
 
 - `npm run build` 编译 TypeScript，之后可用 `npm start` 启动命令行版。
 - `npm run package:portable` 在 `release` 目录生成 Windows 免安装版。
-- `npm run package:mac` 在 Mac 上构建当前架构的应用。预览包见 [macOS 构建记录](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/actions/workflows/mac.yml)，未经过 Apple 公证。
+- `npm run package:mac` 在 Mac 上构建当前架构的应用。
 
 [本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [MIT 许可证](LICENSE)
 

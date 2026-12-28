@@ -1,8 +1,8 @@
 # 使用说明
 
-## 桌面免安装版
+## 桌面版
 
-Windows 用户可在 [GitHub Releases](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/latest) 下载已发布的 x64 免安装版。Mac 用户在 [macOS 构建记录](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/actions/workflows/mac.yml) 中选择成功的任务，下载对应芯片的压缩包。Apple 芯片选 arm64，Intel 选 x86_64。测试版未经过 Apple 公证，系统可能阻止启动。
+在 [GitHub Releases](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/latest) 下载对应版本。Windows 64 位用户双击 EXE 即可运行。Mac 用户按芯片选择 ZIP 文件，Apple 芯片选 arm64，Intel 选 x86_64。解压后将应用移入「应用程序」。Mac 版未经 Apple 公证，系统可能阻止启动。
 
 两端都需要安装 Microsoft Edge，并使用有查询权限的账号登录。在 Mac 上，Edge 应放在系统或个人的「应用程序」文件夹里。
 
