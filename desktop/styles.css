@@ -116,10 +116,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   grid-template-rows: repeat(2, 1fr);
   gap: 6px;
   --step: calc(50% + 3px);
-  --front: 360ms cubic-bezier(.22,.78,.34,1.12);
-  --tail: 490ms cubic-bezier(.42,.06,.22,1.13);
 }
-/* The leading edge reaches the next row before the trailing edge catches up. */
 .scope-selection > .scope-drop {
   position: absolute;
   pointer-events: none;
@@ -127,12 +124,10 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   border-radius: 15px;
   background: linear-gradient(135deg, #ffffffed, #ffffff50 55%, #ffffffbf);
   box-shadow: var(--rim), var(--lift);
-  transition: top var(--first, var(--front)), bottom var(--second, var(--tail)), scale .22s, border-radius .22s;
+  transition: scale .16s, border-radius .16s;
 }
 .scope-selection:has(#scope-ids:checked) > .scope-drop {
   inset: var(--step) 0 0;
-  --first: var(--tail);
-  --second: var(--front);
 }
 .scope-selection:has(input:enabled:active) > .scope-drop {
   scale: .95 1.09;
@@ -373,7 +368,7 @@ body:has(dialog[open]) .workspace { filter: blur(5px); }
   .scope-selection { grid-template: 1fr / repeat(2, 1fr); }
   .scope-selection > .scope-drop {
     inset: 0 var(--step) 0 0;
-    transition-property: left, right, scale, border-radius;
+
   }
   .scope-selection:has(#scope-ids:checked) > .scope-drop { inset: 0 0 0 var(--step); }
   .sender-selection { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
@@ -386,5 +381,8 @@ body:has(dialog[open]) .workspace { filter: blur(5px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button, #progress-fill, .scope-selection > .scope-drop { transition-property: none; }
+  .button, #progress-fill { transition-property: none; }
 }
+
+#drop-motion { width: 18px; height: 18px; accent-color: var(--ink); }
+body:has(#drop-motion:not(:checked)) .scope-drop { transition: none; scale: none; }

@@ -1,6 +1,11 @@
 # Publish only the project source and explicitly reviewed documentation.
 /*
 !/.gitignore
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/mac.yml
 !/README.md
 !/LICENSE
 !/package.json

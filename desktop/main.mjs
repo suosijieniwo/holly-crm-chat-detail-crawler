@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, Notification, dialog, ipcMain, shell } from "electron";
+import { existsSync } from "node:fs";
 import { access, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,8 @@ let maintenance = false;
 let closing = false;
 let quitAllowed = false;
 app.setName("客服聊天记录导出工具");
-if (!mac) app.setAppUserModelId("com.customerchatexporter.desktop");
+const appId = "com.customerchatexporter.desktop";
+if (!mac) app.setAppUserModelId(appId);
 const hasLock = app.requestSingleInstanceLock();
 if (!hasLock) app.quit();
 else {
@@ -30,13 +32,48 @@ else {
   });
 }
 
+function registerWindowsNotifications() {
+  if (process.platform !== "win32" || !app.isPackaged) return;
+  const shortcut = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "客服聊天记录导出工具.lnk");
+  const target = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  const exists = existsSync(shortcut);
+  if (exists && shell.readShortcutLink(shortcut).appUserModelId !== appId) return;
+  if (!shell.writeShortcutLink(shortcut, exists ? "update" : "create", {
+    target, appUserModelId: appId, toastActivatorClsid: "975E44F5-FF52-47C2-9E07-FFE745809A78"
+  })) console.warn("未能注册开始菜单通知快捷方式");
+}
+
+function notifyExport(state) {
+  const fallback = () => {
+    if (!window.isDestroyed() && !window.isFocused()) window.flashFrame(true);
+  };
+  try {
+    if (!Notification.isSupported()) return fallback();
+    const notice = new Notification({
+      title: state.complete ? "聊天记录导出完成" : "Excel 已生成，部分会话需复查",
+      body: state.complete ? "文件已保存，点击查看所在文件夹。" : "请查看会话汇总中的导出状态。点击定位文件。"
+    });
+    notice.once("click", () => shell.showItemInFolder(state.output));
+    notice.once("failed", fallback);
+    notice.show();
+  } catch {
+    fallback();
+  }
+}
+
 async function start() {
+  try { registerWindowsNotifications(); }
+  catch (error) { console.warn("通知注册失败", error); }
   const paths = resolveAppPaths();
   const settingsFile = path.join(paths.appRoot, "desktop-settings.json");
   paths.outputDir = await loadOutputDirectory(settingsFile);
   const senderSelection = await loadExportSenderSelection(settingsFile);
   const runtime = createDesktopRuntime(path.join(app.getAppPath(), "config", "site-contract.local.json"), paths);
+  let previousTask = "idle";
   controller = new DesktopController(runtime, state => {
+    const finished = previousTask !== "completed" && state.task === "completed" && state.output;
+    previousTask = state.task;
+    if (finished) notifyExport(state);
     if (window && !window.isDestroyed()) window.webContents.send("exporter:state", state);
   }, senderSelection);
   window = new BrowserWindow({
@@ -50,6 +87,7 @@ async function start() {
     icon: path.join(directory, "assets", mac ? "app.png" : "app.ico"), autoHideMenuBar: true,
     webPreferences: { preload: path.join(directory, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
+  window.on("focus", () => window.flashFrame(false));
   if (!mac) window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", event => event.preventDefault());

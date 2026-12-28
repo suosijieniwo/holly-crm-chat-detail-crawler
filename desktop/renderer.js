@@ -176,13 +176,32 @@ for (const button of document.querySelectorAll(".button.primary, .button.seconda
 }
 
 const drop = document.querySelector(".scope-drop");
-drop.parentElement.addEventListener("change", () => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const vertical = matchMedia("(min-width: 621px)").matches;
-  drop.animate([
-    { scale: getComputedStyle(drop).scale },
-    { scale: vertical ? ".78 .92" : ".92 .78", offset: .3 },
-    { scale: vertical ? "1.04 .95" : ".95 1.04", offset: .73 },
-    { scale: "1" }
-  ], { duration: 490, easing: "ease-in-out" });
+const motion = byId("drop-motion");
+motion.checked = localStorage.getItem("drop-motion") !== "off";
+motion.addEventListener("change", () => {
+  localStorage.setItem("drop-motion", motion.checked ? "on" : "off");
+});
+let activeScope = idScope.checked ? idScope : byId("scope-query");
+let glide;
+drop.parentElement.addEventListener("change", event => {
+  const previous = activeScope.parentElement.getBoundingClientRect();
+  const current = event.target.parentElement.getBoundingClientRect();
+  activeScope = event.target;
+  // Carry the current visual offset into a reversal without resizing the glass layer.
+  const offset = new DOMMatrix(getComputedStyle(drop).transform);
+  glide?.cancel();
+  if (!motion.checked) return;
+  const x = previous.left - current.left + offset.e;
+  const y = previous.top - current.top + offset.f;
+  const vertical = Math.abs(y) > Math.abs(x);
+  const frame = (distance, width, height, time) => ({
+    transform: `translate(${x * distance}px, ${y * distance}px) scale(${width}, ${height})`,
+    offset: time, easing: "ease-in-out"
+  });
+  glide = drop.animate([
+    frame(1, offset.a, offset.d, 0),
+    frame(.5, vertical ? .78 : 1.36, vertical ? 1.46 : .82, .43),
+    frame(-.055, vertical ? 1.055 : .95, vertical ? .92 : 1.05, .77),
+    frame(0, 1, 1, 1)
+  ], 560);
 });

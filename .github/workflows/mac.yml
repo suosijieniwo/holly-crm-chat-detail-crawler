@@ -27,11 +27,12 @@ jobs:
           bundle=$(find release -maxdepth 2 -name '*.app' -print -quit)
           codesign --verify --deep --strict "$bundle"
           export BUNDLE="$bundle"
+          export BINARY=$(plutil -extract CFBundleExecutable raw "$bundle/Contents/Info.plist")
           node --input-type=module <<'JS'
           import { _electron } from "playwright-core";
           import { resolve } from "node:path";
           import assert from "node:assert/strict";
-          const app = await _electron.launch({executablePath: resolve(process.env.BUNDLE, "Contents/MacOS/CustomerChatExporter"), timeout: 30000});
+          const app = await _electron.launch({executablePath: resolve(process.env.BUNDLE, "Contents/MacOS", process.env.BINARY), timeout: 30000});
           try {
             const page = await app.firstWindow({timeout: 20000});
             await page.locator("body.mac #scope-ids").check({timeout: 10000});
