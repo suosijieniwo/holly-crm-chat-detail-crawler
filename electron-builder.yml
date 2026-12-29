@@ -36,5 +36,5 @@ dmg:
   iconSize: 96
   iconTextSize: 12
   contents:
-    - { x: 180, y: 230, type: file }
+    - { x: 180, y: 230, type: file, name: 客服聊天记录导出工具.app }
     - { x: 500, y: 230, type: link, path: /Applications }
