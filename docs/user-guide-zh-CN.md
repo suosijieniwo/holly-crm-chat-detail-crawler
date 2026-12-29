@@ -2,7 +2,9 @@
 
 ## 桌面版
 
-在 [GitHub Releases](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/latest) 下载对应版本。Windows 64 位用户双击 EXE 即可运行。Mac 用户按芯片选择 ZIP 文件，Apple 芯片选 arm64，Intel 选 x86_64。解压后将应用移入「应用程序」。Mac 版未经 Apple 公证，系统可能阻止启动。
+在 [GitHub Releases](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/latest) 下载对应版本。Windows 64 位用户双击 EXE 即可运行。
+
+Mac 用户请下载 DMG。在苹果菜单中打开「关于本机」。显示 Apple M 系列芯片时选 ARM64，显示 Intel 处理器时选 x86_64。双击 DMG，把左侧的应用拖入右侧的「应用程序」文件夹。复制完成后，推出磁盘映像，从「应用程序」启动。Mac 版未经 Apple 公证，系统可能阻止启动。
 
 两端都需要安装 Microsoft Edge，并使用有查询权限的账号登录。在 Mac 上，Edge 应放在系统或个人的「应用程序」文件夹里。
 

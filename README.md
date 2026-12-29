@@ -4,13 +4,21 @@
 
 ## 下载 v1.1.6
 
-[Windows 64 位免安装版](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.6/Holly-CRM-Chat-Exporter-v1.1.6.exe) · [Mac Apple 芯片](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.6/Holly-CRM-Chat-Exporter-v1.1.6-mac-arm64.zip) · [Mac Intel 芯片](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.6/Holly-CRM-Chat-Exporter-v1.1.6-mac-x86_64.zip)
+[Windows 64 位免安装版](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.6/Holly-CRM-Chat-Exporter-v1.1.6.exe) · [Mac Apple 芯片 · DMG](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.6/Holly-CRM-Chat-Exporter-v1.1.6-mac-arm64.dmg) · [Mac Intel 芯片 · DMG](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/download/v1.1.6/Holly-CRM-Chat-Exporter-v1.1.6-mac-x86_64.dmg)
 
 Mac 版尚未经过 Apple 公证，系统可能阻止启动。两种系统都需要安装 Microsoft Edge。
 
 [使用说明](docs/user-guide-zh-CN.md) · [更新记录与校验文件](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/tag/v1.1.6) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
 
 ![按会话 ID 导出，图中为示例数据](docs/images/desktop-v1.1.6.png)
+
+## 在 Mac 上安装
+
+在苹果菜单中打开「关于本机」。显示 Apple M 系列芯片时选 ARM64，显示 Intel 处理器时选 x86_64。
+
+双击 DMG，把左侧的应用拖入右侧的「应用程序」文件夹。复制完成后，推出磁盘映像，从「应用程序」启动。
+
+![DMG 安装示意图，图标外观随 macOS 版本而异](docs/images/mac-install-v1.1.6.png)
 
 ## 切换导出方式
 
@@ -55,7 +63,7 @@ npm run desktop
 
 - `npm run build` 编译 TypeScript，之后可用 `npm start` 启动命令行版。
 - `npm run package:portable` 在 `release` 目录生成 Windows 免安装版。
-- `npm run package:mac` 在 Mac 上构建当前架构的应用。
+- `npm run package:mac` 在 Mac 上为当前芯片生成 DMG，保存在 `release` 目录。
 
 [本机数据位置](docs/user-guide-zh-CN.md#本机文件位置) · [MIT 许可证](LICENSE)
 
