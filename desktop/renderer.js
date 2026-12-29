@@ -171,20 +171,22 @@ glass.configure({ reflection: "soft" });
 for (const panel of document.querySelectorAll(".panel, dialog")) {
   glass.surface(panel, { material: 1 });
 }
-for (const button of document.querySelectorAll(".button.primary, .button.secondary")) {
-  glass.button(button, { material: 0 });
+for (const button of document.querySelectorAll(".button")) {
+  glass.button(button, { material: 0, wrapText: true });
 }
 
 const drop = document.querySelector(".scope-drop");
+const scopes = drop.parentElement;
+const queryScope = byId("scope-query");
 glass.surface(drop, { material: 1, smoothing: false });
 const motion = byId("drop-motion");
 motion.checked = localStorage.getItem("drop-motion") !== "off";
 motion.addEventListener("change", () => {
   localStorage.setItem("drop-motion", motion.checked ? "on" : "off");
 });
-let activeScope = idScope.checked ? idScope : byId("scope-query");
+let activeScope = idScope.checked ? idScope : queryScope;
 // Keep the original glyph positions and reveal only the stroke under the glass.
-const scopeInk = [...drop.parentElement.querySelectorAll("label > span")].map(label => {
+const scopeInk = [...scopes.querySelectorAll("label > span")].map(label => {
   const ink = label.cloneNode(true);
   ink.className = "scope-ink";
   ink.setAttribute("aria-hidden", "true");
@@ -193,11 +195,7 @@ const scopeInk = [...drop.parentElement.querySelectorAll("label > span")].map(la
 });
 let glide;
 let inkFrame;
-function syncScopeInk() {
-  if (glide.playState === "finished" || glide.playState === "idle") {
-    for (const ink of scopeInk) ink.style.removeProperty("clip-path");
-    return;
-  }
+function paintScopeInk() {
   const glassRect = drop.getBoundingClientRect();
   for (const ink of scopeInk) {
     const rect = ink.getBoundingClientRect();
@@ -205,18 +203,34 @@ function syncScopeInk() {
       rect.bottom - glassRect.bottom, glassRect.left - rect.left];
     ink.style.clipPath = `inset(${inset.join("px ")}px round 999px)`;
   }
+}
+function syncScopeInk() {
+  if (!glide || glide.playState === "finished" || glide.playState === "idle") {
+    for (const ink of scopeInk) ink.style.removeProperty("clip-path");
+    return;
+  }
+  paintScopeInk();
   inkFrame = requestAnimationFrame(syncScopeInk);
 }
-drop.parentElement.addEventListener("change", event => {
+function moveScope(target, released = false) {
   const previous = activeScope.parentElement.getBoundingClientRect();
-  const current = event.target.parentElement.getBoundingClientRect();
-  activeScope = event.target;
+  const current = target.parentElement.getBoundingClientRect();
+  activeScope = target;
   // Carry the current visual offset into a reversal without resizing the glass layer.
   const offset = new DOMMatrix(getComputedStyle(drop).transform);
   glide?.cancel();
-  if (!motion.checked) return;
+  cancelAnimationFrame(inkFrame);
+  drop.style.removeProperty("transform");
   const x = previous.left - current.left + offset.e;
   const y = previous.top - current.top + offset.f;
+  if (!motion.checked || Math.hypot(x, y) < 1) return syncScopeInk();
+  if (released) {
+    glide = drop.animate([
+      { transform: `translate(${x}px, ${y}px)` },
+      { transform: "translate(0, 0)" }
+    ], { duration: 190, easing: "cubic-bezier(.2,.8,.3,1.15)" });
+    return syncScopeInk();
+  }
   const vertical = Math.abs(y) > Math.abs(x);
   const frame = (distance, width, height, time, easing) => ({
     transform: `translate(${x * distance}px, ${y * distance}px) scale(${width}, ${height})`,
@@ -228,6 +242,56 @@ drop.parentElement.addEventListener("change", event => {
     frame(-.035, vertical ? 1.015 : .99, vertical ? .98 : 1.015, .77, "ease-in-out"),
     frame(0, 1, 1, 1)
   ], 380);
-  cancelAnimationFrame(inkFrame);
   syncScopeInk();
+}
+
+// Move only the lens while dragging. Commit through the native radio on release.
+let drag;
+scopes.addEventListener("change", event => moveScope(event.target, drag?.moved));
+scopes.addEventListener("pointerdown", event => {
+  if (drag || !event.isPrimary || event.button !== 0 || !event.target.matches("input:enabled")) return;
+  const first = queryScope.getBoundingClientRect();
+  const second = idScope.getBoundingClientRect();
+  const vertical = second.top > first.bottom;
+  const axis = vertical ? "clientY" : "clientX";
+  const step = vertical ? second.top - first.top : second.left - first.left;
+  const middle = vertical ? (first.bottom + second.top) / 2 : (first.right + second.left) / 2;
+  drag = { id: event.pointerId, axis, step, middle, start: event[axis], input: event.target, moved: false };
+  scopes.setPointerCapture(event.pointerId);
 });
+scopes.addEventListener("pointermove", event => {
+  if (event.pointerId !== drag?.id || activeScope.disabled) return;
+  const delta = event[drag.axis] - drag.start;
+  if (!drag.moved) {
+    if (Math.abs(delta) < 4) return;
+    drag.moved = true;
+    glide?.cancel();
+    cancelAnimationFrame(inkFrame);
+  }
+  const start = drag.input === idScope ? drag.step : 0;
+  const distance = Math.max(0, Math.min(drag.step, start + delta)) - (activeScope === idScope ? drag.step : 0);
+  drop.style.transform = `translate${drag.axis === "clientY" ? "Y" : "X"}(${distance}px)`;
+  paintScopeInk();
+});
+function finishDrag(event) {
+  if (event.pointerId !== drag?.id) return;
+  let target = activeScope;
+  if (event.type === "pointerup" && !activeScope.disabled) {
+    if (drag.moved) {
+      const distance = event[drag.axis] - drag.middle;
+      if (Math.abs(distance) > 1) target = distance > 0 ? idScope : queryScope;
+    } else if (document.elementFromPoint(event.clientX, event.clientY) === drag.input) {
+      target = drag.input;
+    }
+  }
+  if (target !== activeScope) {
+    target.focus({ preventScroll: true });
+    target.click();
+  } else if (drag.moved) {
+    moveScope(activeScope, true);
+  }
+  drag = undefined;
+}
+scopes.addEventListener("pointerup", finishDrag);
+scopes.addEventListener("pointercancel", finishDrag);
+scopes.addEventListener("lostpointercapture", finishDrag);
