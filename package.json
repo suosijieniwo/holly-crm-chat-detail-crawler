@@ -22,7 +22,7 @@
     "discover": "tsx src/reconnaissance/capture-session.ts",
     "start": "node dist/src/main.js",
     "desktop": "npm run build && electron .",
-    "package:mac": "npm run build && electron-builder --mac dir --publish never",
+    "package:mac": "npm run build && electron-builder --mac dmg --publish never",
     "package:portable": "npm run build && node scripts/package-desktop.mjs"
   },
   "dependencies": {

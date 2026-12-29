@@ -27,6 +27,14 @@ portable:
 mac:
   icon: desktop/assets/mac.png
   category: public.app-category.productivity
-  target: dir
+  target: dmg
   identity: "-"
   hardenedRuntime: false
+
+dmg:
+  background: scripts/dmg.png
+  iconSize: 96
+  iconTextSize: 12
+  contents:
+    - { x: 180, y: 230, type: file }
+    - { x: 500, y: 230, type: link, path: /Applications }
