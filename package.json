@@ -1,6 +1,6 @@
 {
   "name": "customer-chat-exporter",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "private": true,
   "type": "module",
   "description": "按后台筛选条件或会话 ID 批量导出合力 CRM 聊天记录到 Excel",
