@@ -8,7 +8,7 @@
 
 Mac 版尚未经过 Apple 公证，系统可能阻止启动。两种系统都需要安装 Microsoft Edge。
 
-[使用说明](docs/user-guide-zh-CN.md) · [更新记录与校验文件](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/tag/v1.1.6) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
+[使用说明](docs/user-guide-zh-CN.md) · [更新记录](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases/tag/v1.1.6) · [历史版本](https://github.com/suosijieniwo/holly-crm-chat-detail-crawler/releases)
 
 ![按会话 ID 导出，图中为示例数据](docs/images/desktop-v1.1.6.png)
 
